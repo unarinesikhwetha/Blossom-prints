@@ -33,13 +33,13 @@ const BP = (() => {
     const ls = lines().sort((x, y) => y.unit - x.unit);
     let best = 0;
     S.packages.forEach(([n, price]) => {
-      let value = 0;
+      let value = 0, cost = typeof price === 'number' ? price : 0;
       for (const col of ['prog', 'choc', 'stick']) {
         let left = n;
-        ls.filter(l => l.p.col === col).forEach(l => { const q = Math.min(left, l.qty); value += q * l.unit; left -= q; });
+        ls.filter(l => l.p.col === col).forEach(l => { const q = Math.min(left, l.qty); value += q * l.unit; left -= q; if (col === 'prog') cost += typeof price === 'object' ? q * price[l.finish] / n : q * (l.unit - Math.min(...Object.values(S.finishes))); });
         if (left) return;
       }
-      best = Math.max(best, Math.round((value - price) * 100) / 100);
+      best = Math.max(best, Math.round((value - cost) * 100) / 100);
     });
     return best;
   };
@@ -94,7 +94,7 @@ const BP = (() => {
         <span>Subtotal <strong>${money(l.sub)}</strong></span>
         <button type="button" class="linkbtn" data-remove>Remove</button></div></li>`).join('');
     $('bag-sum').textContent = money(total());
-    $('bag-note').textContent = ls.some(l => l.p.col === 'stick') ? 'Water is not included: R4 to R7 extra per bottle.' : '';
+    $('bag-note').textContent = ls.some(l => l.p.col === 'stick') ? 'Water is not included.' : '';
     const off = discount();
     $('bag-off').hidden = !off;
     $('bag-off').textContent = off ? `Package discount: −${money(off)} (was ${money(gross())})` : '';

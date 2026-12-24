@@ -11,11 +11,16 @@ window.SHOP = {
     'One-sided with ribbon and stick': 19, 'Two-sided with ribbon and stick': 21 },
   // Stickers and chocolates: [minimum quantity, price each]. The lowest tier is the minimum order.
   tiers: { stick: [[50, 6.8], [100, 5.6], [200, 4.6]], choc: [[50, 22], [100, 20], [200, 18]] },
-  packages: [[100, 3400], [50, 2500]],
+  packages: [
+    [100, { 'One-sided': 3400, 'Two-sided': 3600, 'One-sided with ribbon': 3600, 'Two-sided with ribbon': 3800,
+      'One-sided with ribbon and stick': 3800, 'Two-sided with ribbon and stick': 4000 }],
+    [50, { 'One-sided': 2500, 'Two-sided': 2600, 'One-sided with ribbon': 2600, 'Two-sided with ribbon': 2700,
+      'One-sided with ribbon and stick': 2700, 'Two-sided with ribbon and stick': 2800 }]
+  ],
   notes: {
     prog: 'Printed programme personalised with your event details.',
     choc: 'Chocolate with a wrapper personalised for your event. Chocolate included.',
-    stick: 'Personalised water or wine bottle sticker. Water is extra (R4 to R7 per bottle).'
+    stick: 'Personalised water or wine bottle sticker.'
   },
   // [id, collection, event, name, photo inside images/gallery/ ('' = no photo yet)]
   products: [
@@ -33,7 +38,7 @@ window.SHOP = {
     ['p-init','prog','Initiation','Initiation Ceremony Programme','initiation/initiation-1.jpg'],
     ['p-corp','prog','Corporate','Corporate Programme','corporate/corp-1.jpeg'],
     ['p-oth1','prog','Other','Festive Gathering Programme','other/other-1.jpg'],
-    ['p-oth2','prog','Other','Festive Gathering Programme','other/other-3.jpg'],
+    ['p-oth2','prog','Other','Festive Gathering Programme','other/other-3.JPEG'],
     ['p-fun','prog','Funeral','Funeral Programme',''],
     ['p-chu','prog','Church','Church Programme',''],
     ['c-lob','choc','Lobola','Lobola Chocolate','lobola/lobola-3.jpeg'],
