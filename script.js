@@ -26,12 +26,24 @@ const BP = (() => {
     const p = product(l.id), unit = unitPrice(p.col, l.qty, l.finish);
     return { ...l, p, unit, sub: Math.round(unit * l.qty * 100) / 100 };
   });
-  const total = () => lines().reduce((s, l) => s + l.sub, 0);
-  const packageHint = () => {
-    const sum = col => lines().filter(l => l.p.col === col).reduce((s, l) => s + l.qty, 0);
-    const k = S.packages.find(([n]) => ['prog', 'choc', 'stick'].every(c => sum(c) >= n));
-    return k ? `Package price for ${k[0]} or more of each is listed at ${money(k[1])}. Blossom Prints will confirm if your order qualifies.` : '';
+  const gross = () => lines().reduce((s, l) => s + l.sub, 0);
+  // A package covers its quantity of each product type (dearest units first); extras are charged normally.
+  // It is applied only when it makes the order cheaper.
+  const discount = () => {
+    const ls = lines().sort((x, y) => y.unit - x.unit);
+    let best = 0;
+    S.packages.forEach(([n, price]) => {
+      let value = 0;
+      for (const col of ['prog', 'choc', 'stick']) {
+        let left = n;
+        ls.filter(l => l.p.col === col).forEach(l => { const q = Math.min(left, l.qty); value += q * l.unit; left -= q; });
+        if (left) return;
+      }
+      best = Math.max(best, Math.round((value - price) * 100) / 100);
+    });
+    return best;
   };
+  const total = () => Math.round((gross() - discount()) * 100) / 100;
 
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="bag" aria-labelledby="bag-title">
@@ -39,6 +51,7 @@ const BP = (() => {
     <p id="bag-empty" class="muted">Your bag is empty. <a href="gallery.html">Browse the collections</a>.</p>
     <ul id="bag-lines"></ul>
     <form id="checkout">
+      <p class="bag-off" id="bag-off"></p>
       <p class="bag-total"><span>Grand total</span><b id="bag-sum"></b></p>
       <p class="note" id="bag-note"></p>
       <h3>Checkout</h3>
@@ -81,7 +94,10 @@ const BP = (() => {
         <span>Subtotal <strong>${money(l.sub)}</strong></span>
         <button type="button" class="linkbtn" data-remove>Remove</button></div></li>`).join('');
     $('bag-sum').textContent = money(total());
-    $('bag-note').textContent = [ls.some(l => l.p.col === 'stick') ? 'Water is not included: R4 to R7 extra per bottle.' : '', packageHint()].filter(Boolean).join(' ');
+    $('bag-note').textContent = ls.some(l => l.p.col === 'stick') ? 'Water is not included: R4 to R7 extra per bottle.' : '';
+    const off = discount();
+    $('bag-off').hidden = !off;
+    $('bag-off').textContent = off ? `Package discount: −${money(off)} (was ${money(gross())})` : '';
   }
   const changed = () => { save(); render(); };
   const setQty = (i, q) => { bag[i].qty = Math.max(minQty(product(bag[i].id).col), q || 0); changed(); };
@@ -133,6 +149,7 @@ const BP = (() => {
       msg.push(`${l.qty} × ${money(l.unit)} = ${money(l.sub)}`);
       msg.push(l.p.img ? `Design: ${online ? new URL(l.p.img, location.href).href : l.p.img}` : 'Design: to be discussed (no photo yet)');
     });
+    if (discount()) msg.push('', `Before discount: ${money(gross())}`, `Package discount: -${money(discount())}`);
     msg.push('', `*GRAND TOTAL: ${money(total())}*`);
     if ($('bag-note').textContent) msg.push($('bag-note').textContent);
     if (v('notes')) msg.push('', `Instructions: ${v('notes')}`);
