@@ -11,12 +11,7 @@ window.SHOP = {
     'One-sided with ribbon and stick': 19, 'Two-sided with ribbon and stick': 21 },
   // Stickers and chocolates: [minimum quantity, price each]. The lowest tier is the minimum order.
   tiers: { stick: [[50, 6.8], [100, 5.6], [200, 4.6]], choc: [[50, 22], [100, 20], [200, 18]] },
-  packages: [
-    [100, { 'One-sided': 3400, 'Two-sided': 3600, 'One-sided with ribbon': 3600, 'Two-sided with ribbon': 3800,
-      'One-sided with ribbon and stick': 3800, 'Two-sided with ribbon and stick': 4000 }],
-    [50, { 'One-sided': 2500, 'Two-sided': 2600, 'One-sided with ribbon': 2600, 'Two-sided with ribbon': 2700,
-      'One-sided with ribbon and stick': 2700, 'Two-sided with ribbon and stick': 2800 }]
-  ],
+  packages: [[100, 3400], [50, 2500], [100, 1650, ['prog','stick']], [50, 1200, ['prog','stick']], [100, 2700, ['prog','choc']], [50, 1900, ['prog','choc']]],
   notes: {
     prog: 'Printed programme personalised with your event details.',
     choc: 'Chocolate with a wrapper personalised for your event. Chocolate included.',

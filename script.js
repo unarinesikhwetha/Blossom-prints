@@ -31,19 +31,28 @@ const BP = (() => {
   // It is applied only when it makes the order cheaper.
   const discount = () => {
     const ls = lines().sort((x, y) => y.unit - x.unit);
-    let best = 0;
-    S.packages.forEach(([n, price]) => {
+    let best = 0, size = 0; // the package covering the most product types wins
+    S.packages.forEach(([n, price, types = ['prog', 'stick', 'choc']]) => {
       let value = 0, cost = typeof price === 'number' ? price : 0;
-      for (const col of ['prog', 'choc', 'stick']) {
+      for (const col of types) {
         let left = n;
         ls.filter(l => l.p.col === col).forEach(l => { const q = Math.min(left, l.qty); value += q * l.unit; left -= q; if (col === 'prog') cost += typeof price === 'object' ? q * price[l.finish] / n : q * (l.unit - Math.min(...Object.values(S.finishes))); });
         if (left) return;
       }
+      if (types.length < size) return;
+      if (types.length > size) { size = types.length; best = 0; }
       best = Math.max(best, Math.round((value - cost) * 100) / 100);
     });
     return best;
   };
   const total = () => Math.round((gross() - discount()) * 100) / 100;
+
+  // The package table on the home page is filled from the same list.
+  const table = document.querySelector('#tab-pack ul');
+  const names = { prog: 'Programmes', stick: 'Stickers', choc: 'Chocolates' };
+  if (table) table.previousElementSibling.textContent = 'Order these together and save.';
+  if (table) table.innerHTML = S.packages.map(([n, price, types = ['prog', 'stick', 'choc']]) =>
+    `<li><span>${types.map(t => names[t]).join(', ')} (${n} or more)</span><b>From R${price}</b></li>`).join('');
 
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="bag" aria-labelledby="bag-title">
@@ -94,7 +103,7 @@ const BP = (() => {
         <span>Subtotal <strong>${money(l.sub)}</strong></span>
         <button type="button" class="linkbtn" data-remove>Remove</button></div></li>`).join('');
     $('bag-sum').textContent = money(total());
-    $('bag-note').textContent = ls.some(l => l.p.col === 'stick') ? 'Water is not included.' : '';
+    $('bag-note').textContent = ls.some(l => l.p.col === 'stick') ? 'Water is not included: R4 to R7 extra per bottle.' : '';
     const off = discount();
     $('bag-off').hidden = !off;
     $('bag-off').textContent = off ? `Package discount: −${money(off)} (was ${money(gross())})` : '';
