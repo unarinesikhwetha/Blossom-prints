@@ -161,9 +161,43 @@ const BP = (() => {
     if (discount()) msg.push('', `Before discount: ${money(gross())}`, `Package discount: -${money(discount())}`);
     msg.push('', `*GRAND TOTAL: ${money(total())}*`);
     if ($('bag-note').textContent) msg.push($('bag-note').textContent);
+    if (online) {
+      const check = new URL('index.html', location.href);
+      check.searchParams.set('check', JSON.stringify(bag.map(l => [l.id, l.finish, l.qty])));
+      msg.push('', `Check this order: ${check.href}`);
+    }
     if (v('notes')) msg.push('', `Instructions: ${v('notes')}`);
     window.open(waLink(msg.join('\n')), '_blank', 'noopener');
   });
+
+  // Order check: rebuilds the total from this site's prices. It never touches the visitor's own bag.
+  function showCheck(raw) {
+    const own = bag;
+    let items = [];
+    try { items = JSON.parse(raw).map(([id, finish, qty]) => ({ id, finish, qty })); } catch {}
+    const ok = l => product(l.id) && Number.isInteger(l.qty) && l.qty >= minQty(product(l.id).col)
+      && (product(l.id).col !== 'prog' || Object.prototype.hasOwnProperty.call(S.finishes, l.finish));
+    const d = document.createElement('dialog');
+    d.id = 'check';
+    const say = (tag, text) => { const e = document.createElement(tag); e.textContent = text; d.append(e); };
+    say('h2', 'Order check');
+    if (!Array.isArray(items) || !items.length || !items.every(ok)) say('p', 'This order link is not valid. Please check the order by hand.');
+    else {
+      bag = items;
+      lines().forEach(l => say('p', `${l.p.name}${l.p.col === 'prog' ? ` (${l.finish})` : ''}: ${l.qty} × ${money(l.unit)} = ${money(l.sub)}`));
+      if (discount()) say('p', `Package discount: −${money(discount())}`);
+      say('h3', `Correct total: ${money(total())}`);
+      say('p', 'Worked out from the prices on the site today. Check that these items match the WhatsApp message.');
+      bag = own;
+    }
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn brick'; b.textContent = 'Close'; b.onclick = () => d.close();
+    d.append(b);
+    document.body.append(d);
+    d.showModal();
+  }
+  const wanted = new URLSearchParams(location.search).get('check');
+  if (wanted) showCheck(wanted);
 
   addEventListener('storage', () => { load(); render(); });
   addEventListener('pageshow', () => { load(); render(); });
